@@ -40,7 +40,7 @@ const mailListEl = $("mailList");
 const mailReaderEl = $("mailReader");
 const toastsEl = $("toasts");
 
-const VIEW_TITLES = { aliases: "信箱清單", inbox: "收件匣", builder: "API Builder", session: "Session & 自動刷新" };
+const VIEW_TITLES = { aliases: "Liste des alias", inbox: "Boîte de réception", builder: "API Builder", session: "Session & actualisation automatique" };
 
 let aliasRows = [];
 let aliasesLoadedOnce = false;
@@ -122,7 +122,7 @@ function toast(message, kind = "info") {
   }, 3200);
 }
 
-async function copyText(text, label = "已複製") {
+async function copyText(text, label = "Copié") {
   if (!text) return false;
   try {
     if (navigator.clipboard && window.isSecureContext) {
@@ -137,20 +137,20 @@ async function copyText(text, label = "已複製") {
       document.execCommand("copy");
       scratch.remove();
     }
-    toast(`${label}：${text.length > 42 ? text.slice(0, 42) + "…" : text}`, "ok");
+    toast(`${label} : ${text.length > 42 ? text.slice(0, 42) + "…" : text}`, "ok");
     return true;
   } catch (error) {
-    toast("複製失敗，請手動選取", "bad");
+    toast("Échec de la copie, veuillez sélectionner le texte manuellement", "bad");
     return false;
   }
 }
 
 function show(data, isError = false) {
-  setStatus(isError ? "發生錯誤" : "完成", isError);
+  setStatus(isError ? "Une erreur s'est produite" : "Terminé", isError);
   if (isError) {
     const message = data && data.error && (data.error.message || data.error.code)
       ? (data.error.message || data.error.code)
-      : "發生錯誤";
+      : "Une erreur s'est produite";
     toast(String(message).slice(0, 160), "bad");
   }
   showActualOutput(data);
@@ -158,7 +158,7 @@ function show(data, isError = false) {
 function setResponseKind(actual) {
   const chip = $("responseKind");
   if (!chip) return;
-  chip.textContent = actual ? "實際回應" : "回應範例";
+  chip.textContent = actual ? "Réponse réelle" : "Exemple de réponse";
   chip.classList.toggle("actual", actual);
 }
 function showActualOutput(data) {
@@ -211,25 +211,25 @@ window.addEventListener("hashchange", () => {
 
 // ---------- session info ----------
 function formatSessionTime(value) {
-  if (!value) return "未知";
+  if (!value) return "Inconnu";
   const date = value instanceof Date ? value : new Date(Number(value) * 1000);
-  return Number.isNaN(date.getTime()) ? "未知" : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? "Inconnu" : date.toLocaleString();
 }
-function yesNo(value) { return value ? "是" : "否"; }
+function yesNo(value) { return value ? "Oui" : "Non"; }
 
 function inferForwardTo(status) {
   if (status && status.hme && status.hme.selectedForwardTo) return status.hme.selectedForwardTo;
   const firstAlias = aliasRows.find((alias) => alias.forwardToEmail);
-  return firstAlias ? firstAlias.forwardToEmail : "未知";
+  return firstAlias ? firstAlias.forwardToEmail : "Inconnu";
 }
 
 function regionLabel(status) {
   const region = status && status.region
     ? status.region
     : (status && status.metadata && status.metadata.host && status.metadata.host.endsWith(".icloud.com.cn") ? "china" : null);
-  if (region === "china") return "中國大陸（icloud.com.cn）";
-  if (region === "global") return "全球（icloud.com）";
-  return status && status.metadata && status.metadata.host ? "全球（icloud.com）" : "未知";
+  if (region === "china") return "Chine continentale (icloud.com.cn)";
+  if (region === "global") return "International (icloud.com)";
+  return status && status.metadata && status.metadata.host ? "International (icloud.com)" : "Inconnu";
 }
 
 function renderSessionInfo(status = lastSessionStatus) {
@@ -245,30 +245,30 @@ function renderSessionInfo(status = lastSessionStatus) {
   if (sessionMailEl) {
     sessionMailEl.textContent = inferForwardTo(s);
     sessionRequiredEl.textContent = `metadata ${yesNo(hasMetadata)} / session ${yesNo(hasSession)} / API key ${yesNo(hasApiKey)}`;
-    sessionDsidEl.textContent = metadata.dsid || "未知";
-    sessionHostEl.textContent = metadata.host || "未知";
+    sessionDsidEl.textContent = metadata.dsid || "Inconnu";
+    sessionHostEl.textContent = metadata.host || "Inconnu";
     if (sessionRegionEl) sessionRegionEl.textContent = regionLabel(s);
     sessionSavedAtEl.textContent = formatSessionTime(s.lastSavedAt || s.configUpdatedAt);
-    sessionSyncedAtEl.textContent = lastAliasSyncAt ? `${formatSessionTime(lastAliasSyncAt)} / ${aliasCount} 筆` : `尚未同步 / ${aliasCount} 筆`;
+    sessionSyncedAtEl.textContent = lastAliasSyncAt ? `${formatSessionTime(lastAliasSyncAt)} / ${aliasCount} alias` : `Pas encore synchronisée / ${aliasCount} alias`;
   }
   let stateText;
   let stateKind;
   if (s.needsReauth) {
-    stateText = `需要重新匯入 Session${s.lastError ? "：" + s.lastError : ""}`;
+    stateText = `Réimportation de la Session requise${s.lastError ? " : " + s.lastError : ""}`;
     stateKind = "bad";
   } else if (s.sessionValid) {
     const checkedAt = s.lastValidAt || s.lastRefreshAt || lastSessionRefreshAt;
-    stateText = checkedAt ? `可用，最近刷新 ${formatSessionTime(checkedAt)}` : "可用";
+    stateText = checkedAt ? `Valide, dernière actualisation : ${formatSessionTime(checkedAt)}` : "Valide";
     stateKind = "ok";
   } else if (requiredOk) {
-    stateText = `已保存，尚未確認可用${s.lastRefreshAt ? "，最近檢查 " + formatSessionTime(s.lastRefreshAt) : ""}`;
+    stateText = `Enregistrée, validité non confirmée${s.lastRefreshAt ? ", dernière vérification : " + formatSessionTime(s.lastRefreshAt) : ""}`;
     stateKind = "warn";
   } else {
-    stateText = "可能過期或資料不足，請按刷新 Session";
+    stateText = "Peut-être expirée ou données insuffisantes ; cliquez sur « Actualiser la Session »";
     stateKind = "warn";
   }
   if (sessionStateEl) sessionStateEl.textContent = stateText;
-  const sessionMiniText = `Session ${stateKind === "ok" ? "可用" : stateKind === "bad" ? "需重新匯入" : "尚未確認"}`;
+  const sessionMiniText = `Session ${stateKind === "ok" ? "valide" : stateKind === "bad" ? "à réimporter" : "non confirmée"}`;
   sessionMiniEl.textContent = sessionMiniText;
   sessionMiniStatusEl.setAttribute("aria-label", sessionMiniText);
   sessionMiniStatusEl.title = sessionMiniText;
@@ -289,19 +289,19 @@ function secondsUntilNextRefresh(config = lastAutoRefresh) {
   return lastRun ? Math.max(0, Math.ceil(lastRun + interval - Date.now() / 1000)) : interval;
 }
 function formatCountdown(seconds) {
-  if (seconds === null || seconds === undefined) return "關閉";
+  if (seconds === null || seconds === undefined) return "désactivée";
   const s = Math.max(0, Number(seconds) || 0);
-  if (s < 60) return `${s} 秒後`;
-  if (s < 3600) return `${Math.round(s / 60)} 分後`;
-  return `${Math.round(s / 3600)} 小時後`;
+  if (s < 60) return `dans ${s} s`;
+  if (s < 3600) return `dans ${Math.round(s / 60)} min`;
+  return `dans ${Math.round(s / 3600)} h`;
 }
 function updateAutoRefreshButton() {
   if (!lastAutoRefresh || !lastAutoRefresh.enabled) {
-    setAutoRefreshMini("自動刷新 關閉", lastAutoRefresh && (lastAutoRefresh.disabledReason || lastAutoRefresh.lastError) ? "bad" : "warn");
+    setAutoRefreshMini("Actualisation auto : désactivée", lastAutoRefresh && (lastAutoRefresh.disabledReason || lastAutoRefresh.lastError) ? "bad" : "warn");
     return;
   }
   const seconds = secondsUntilNextRefresh(lastAutoRefresh);
-  setAutoRefreshMini(seconds <= 0 ? "自動刷新 執行中" : `自動刷新 ${formatCountdown(seconds)}`, seconds <= 0 ? "warn" : "ok");
+  setAutoRefreshMini(seconds <= 0 ? "Actualisation auto : en cours" : `Actualisation auto : ${formatCountdown(seconds)}`, seconds <= 0 ? "warn" : "ok");
   if (seconds <= 0 && !lastAutoRefresh._reloading) {
     lastAutoRefresh._reloading = true;
     window.setTimeout(async () => { await loadAutoRefresh(); if (lastAutoRefresh) lastAutoRefresh._reloading = false; }, 30000);
@@ -325,11 +325,11 @@ function renderAutoRefresh(config = lastAutoRefresh) {
   if (autoRefreshEnabledEl) {
     autoRefreshEnabledEl.checked = Boolean(c.enabled);
     autoRefreshIntervalEl.value = c.intervalSeconds || 600;
-    const parts = [c.enabled ? `已啟用，${formatCountdown(secondsUntilNextRefresh(c))}` : "已關閉"];
-    if (c.workerRunning !== undefined) parts.push(`worker ${c.workerRunning ? "運行中" : "未運行"}`);
-    if (c.lastSuccessAt) parts.push(`最近成功 ${formatSessionTime(c.lastSuccessAt)}`);
-    if (c.disabledReason) parts.push(`關閉原因：${c.disabledReason}`);
-    else if (c.lastError) parts.push(`錯誤：${c.lastError}`);
+    const parts = [c.enabled ? `Activée, prochaine exécution ${formatCountdown(secondsUntilNextRefresh(c))}` : "Désactivée"];
+    if (c.workerRunning !== undefined) parts.push(`worker ${c.workerRunning ? "en cours d'exécution" : "à l'arrêt"}`);
+    if (c.lastSuccessAt) parts.push(`dernier succès : ${formatSessionTime(c.lastSuccessAt)}`);
+    if (c.disabledReason) parts.push(`raison de la désactivation : ${c.disabledReason}`);
+    else if (c.lastError) parts.push(`erreur : ${c.lastError}`);
     autoRefreshStatusEl.textContent = parts.join(" · ");
   }
   startAutoRefreshCountdown();
@@ -341,14 +341,14 @@ async function loadAutoRefresh() {
     if (response.ok && data.ok && data.data) renderAutoRefresh(data.data);
     return data;
   } catch (error) {
-    if (autoRefreshStatusEl) autoRefreshStatusEl.textContent = `載入失敗：${String(error)}`;
+    if (autoRefreshStatusEl) autoRefreshStatusEl.textContent = `Échec du chargement : ${String(error)}`;
     return null;
   }
 }
 async function saveAutoRefreshSettings() {
   const payload = { enabled: autoRefreshEnabledEl.checked, intervalSeconds: Number(autoRefreshIntervalEl.value || 600) };
   const data = await request("/v1/auto-refresh", { method: "POST", headers: apiHeaders(), body: JSON.stringify(payload) });
-  if (data && data.data) { renderAutoRefresh(data.data); toast("自動刷新設定已保存", "ok"); }
+  if (data && data.data) { renderAutoRefresh(data.data); toast("Paramètres d'actualisation automatique enregistrés", "ok"); }
   return data;
 }
 async function runAutoRefreshNow() {
@@ -356,7 +356,7 @@ async function runAutoRefreshNow() {
   if (data && data.data && data.data.autoRefresh) {
     renderAutoRefresh(data.data.autoRefresh);
     if (data.data.session) { renderSessionInfo(data.data.session); }
-    if (data.data.session && data.data.session.sessionValid) { await refreshAliasTable(); toast("手動刷新成功，清單已同步", "ok"); }
+    if (data.data.session && data.data.session.sessionValid) { await refreshAliasTable(); toast("Actualisation manuelle réussie, liste synchronisée", "ok"); }
   }
   return data;
 }
@@ -394,24 +394,24 @@ async function renderPathParamPicker() {
   if (!param) { pathParamRow.hidden = true; return; }
   pathParamRow.hidden = false;
   if (param === "anonymousId" && !aliasRows.length && !aliasesLoadedOnce) await refreshAliasTable();
-  const options = ['<option value="">選擇後自動代入 path…</option>'];
+  const options = ['<option value="">Choisir pour renseigner le path automatiquement…</option>'];
   if (param === "anonymousId") {
     aliasRows.forEach((alias) => {
       if (!alias.anonymousId) return;
       const label = `${alias.label || alias.hme || alias.anonymousId} — ${alias.hme || alias.anonymousId}`;
       options.push(`<option value="${escapeHtml(alias.anonymousId)}">${escapeHtml(label)}</option>`);
     });
-    if (options.length === 1) options.push('<option value="" disabled>（沒有別名資料，先到「信箱清單」重新整理）</option>');
+    if (options.length === 1) options.push('<option value="" disabled>(Aucun alias disponible ; commencez par actualiser la « Liste des alias »)</option>');
   } else {
     mailAllMessages.forEach((message) => {
       if (!message.guid) return;
-      const label = `${message.subject || "(無主旨)"} — ${message.guid}`;
+      const label = `${message.subject || "(sans objet)"} — ${message.guid}`;
       options.push(`<option value="${escapeHtml(message.guid)}">${escapeHtml(label)}</option>`);
     });
-    if (options.length === 1) options.push('<option value="" disabled>（先到「收件匣」載入郵件）</option>');
+    if (options.length === 1) options.push('<option value="" disabled>(Commencez par charger les e-mails dans la « Boîte de réception »)</option>');
   }
   pathParamSelect.innerHTML = options.join("");
-  if (pathParamText) pathParamText.textContent = param === "anonymousId" ? "選擇信箱（自動代入 anonymousId）" : "選擇郵件（自動代入 guid）";
+  if (pathParamText) pathParamText.textContent = param === "anonymousId" ? "Sélectionner un alias (anonymousId inséré automatiquement)" : "Sélectionner un e-mail (guid inséré automatiquement)";
 }
 function requestTemplate(operationName = currentOperation) {
   const operation = operations[operationName] || operations.list;
@@ -437,16 +437,16 @@ function showCurl(method, path, body, headers = {}) {
 function readRequestJson(validate = false) {
   try {
     const data = JSON.parse(requestPreviewEl.value || "{}");
-    if (validate && (!data.method || !data.path)) throw new Error("method and path are required");
+    if (validate && (!data.method || !data.path)) throw new Error("method et path sont requis");
     if (validate && (String(data.path).includes("{anonymousId}") || String(data.path).includes("{guid}"))) {
-      show({ ok: false, data: null, error: { code: "MISSING_PATH_PARAM", message: "請先把 path 的 {anonymousId} / {guid} 換成真實 ID。" }, meta: META }, true);
+      show({ ok: false, data: null, error: { code: "MISSING_PATH_PARAM", message: "Veuillez d'abord remplacer {anonymousId} / {guid} dans le path par un ID réel." }, meta: META }, true);
       throw new Error("MISSING_PATH_PARAM");
     }
     return data;
   } catch (error) {
     if (validate && String(error.message || error) === "MISSING_PATH_PARAM") throw error;
     if (validate) {
-      show({ ok: false, data: null, error: { code: "INVALID_REQUEST_JSON", message: `API Request JSON 格式錯誤：${String(error.message || error)}` }, meta: META }, true);
+      show({ ok: false, data: null, error: { code: "INVALID_REQUEST_JSON", message: `Format de l'API Request JSON invalide : ${String(error.message || error)}` }, meta: META }, true);
       throw error;
     }
     return null;
@@ -454,7 +454,7 @@ function readRequestJson(validate = false) {
 }
 function syncCurlFromRequestEditor() {
   const requestData = readRequestJson(false);
-  if (!requestData) { curlOutputEl.textContent = "API Request JSON 格式錯誤，修正後會自動同步 curl。"; return; }
+  if (!requestData) { curlOutputEl.textContent = "Format de l'API Request JSON invalide ; le curl se synchronisera automatiquement après correction."; return; }
   methodBadge.textContent = requestData.method || "GET";
   showCurl(requestData.method || "GET", requestData.path || "/v1/aliases", requestData.body, requestData.headers || {});
 }
@@ -464,7 +464,7 @@ async function runSelectedOperation(operationName = null) {
   const requestData = readRequestJson(true);
   const activeOperation = operationName || currentOperation;
   const path = String(requestData.path || "");
-  if (path.includes("/delete") && !window.confirm(`確定要刪除 ${path} 指定的隱私信箱？此操作不可復原。`)) return null;
+  if (path.includes("/delete") && !window.confirm(`Confirmer la suppression de l'alias désigné par ${path} ? Cette action est irréversible.`)) return null;
   const headers = { ...(requestData.headers || {}) };
   if (!headers["X-API-Key"] && !headers["x-api-key"]) headers["X-API-Key"] = readApiKey();
   if (requestData.body != null && !headers["Content-Type"] && !headers["content-type"]) headers["Content-Type"] = "application/json";
@@ -477,8 +477,8 @@ async function runSelectedOperation(operationName = null) {
   if (data && data.data && activeOperation === "refresh") {
     lastSessionRefreshAt = data.data.lastRefreshAt || new Date();
     renderSessionInfo(data.data);
-    if (data.data.needsReauth) { toast("Session 需要重新匯入", "bad"); return data; }
-    if (data.data.sessionValid) { await refreshAliasTable(); toast("Session 已刷新，清單已同步", "ok"); }
+    if (data.data.needsReauth) { toast("La Session doit être réimportée", "bad"); return data; }
+    if (data.data.sessionValid) { await refreshAliasTable(); toast("Session actualisée, liste synchronisée", "ok"); }
   }
   if (data && data.data && ["create", "disable", "enable", "delete"].includes(activeOperation)) await refreshAliasTable();
   return data;
@@ -505,24 +505,24 @@ function setAliasRows(rows) {
 }
 function renderAliases() {
   aliasSourceEl.textContent = JSON.stringify(aliasRows || [], null, 2);
-  if (aliasCountSub) aliasCountSub.textContent = `${aliasRows.length} 筆`;
+  if (aliasCountSub) aliasCountSub.textContent = `${aliasRows.length} alias`;
   const filtered = filterAliases(aliasRows);
   if (!filtered.length) {
     let hint;
-    if (!aliasesLoadedOnce) hint = "載入信箱清單中…";
-    else if (aliasRows.length) hint = "沒有符合搜尋的信箱。";
-    else hint = '目前沒有信箱資料。請至「Session &amp; 自動刷新」匯入或刷新 Session，再按「重新整理」。';
+    if (!aliasesLoadedOnce) hint = "Chargement de la liste des alias…";
+    else if (aliasRows.length) hint = "Aucun alias ne correspond à la recherche.";
+    else hint = 'Aucun alias disponible pour le moment. Rendez-vous dans « Session &amp; actualisation automatique » pour importer ou actualiser la Session, puis cliquez sur « Actualiser ».';
     tableEl.innerHTML = `<div class="empty-state">${hint}</div>`;
     return;
   }
   const rows = filtered.map((alias, index) => {
     const active = alias.isActive;
     const toggleAction = active ? "disable" : "enable";
-    const toggleLabel = active ? "停用" : "啟用";
+    const toggleLabel = active ? "Désactiver" : "Activer";
     const created = alias.createTimestamp ? new Date(Number(alias.createTimestamp)).toLocaleString() : "";
     return `<tr>
       <td class="mono hme-cell">
-        <button type="button" class="copy-btn" data-action="copy-alias" data-index="${index}" title="複製信箱地址" aria-label="複製信箱地址">
+        <button type="button" class="copy-btn" data-action="copy-alias" data-index="${index}" title="Copier l'adresse de l'alias" aria-label="Copier l'adresse de l'alias">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
         </button><span>${escapeHtml(alias.hme || "")}</span>
       </td>
@@ -532,13 +532,13 @@ function renderAliases() {
       <td class="mono created-cell">${escapeHtml(created)}</td>
       <td><span class="badge ${active ? "on" : "off"}">${active ? "active" : "inactive"}</span></td>
       <td class="row-actions">
-        <button type="button" data-action="inbox-alias" data-index="${index}" title="查看此信箱的收件">收件</button>
+        <button type="button" data-action="inbox-alias" data-index="${index}" title="Voir les e-mails reçus par cet alias">Réception</button>
         <button type="button" data-action="toggle-alias" data-index="${index}" data-alias-action="${toggleAction}">${toggleLabel}</button>
-        <button type="button" class="danger" data-action="delete-alias" data-index="${index}">刪除</button>
+        <button type="button" class="danger" data-action="delete-alias" data-index="${index}">Supprimer</button>
       </td></tr>`;
   }).join("");
   tableEl.innerHTML = `<table>
-      <thead><tr><th>hme</th><th>label</th><th>note</th><th>forwardTo</th><th>建立時間</th><th>status</th><th>操作</th></tr></thead>
+      <thead><tr><th>hme</th><th>label</th><th>note</th><th>forwardTo</th><th>Créé le</th><th>status</th><th>Actions</th></tr></thead>
       <tbody>${rows}</tbody></table>`;
 }
 let aliasFetchInFlight = null;
@@ -556,7 +556,7 @@ async function fetchAliasesOnce() {
     if (response.ok && data.ok !== false && data.data) setAliasRows(data.data);
     return data;
   } catch (error) {
-    setStatus("清單刷新失敗");
+    setStatus("Échec de l'actualisation de la liste");
     return null;
   } finally {
     if (!aliasesLoadedOnce) { aliasesLoadedOnce = true; renderAliases(); }
@@ -574,24 +574,24 @@ async function runAliasAction(alias, action) {
 async function submitCreateAlias(event) {
   event.preventDefault();
   const label = ($("createLabel").value || "").trim();
-  if (!label) { toast("label 為必填", "bad"); return; }
+  if (!label) { toast("Le champ label est obligatoire", "bad"); return; }
   const note = $("createNote").value || "";
   const submitBtn = $("createSubmitBtn");
   submitBtn.disabled = true;
-  submitBtn.textContent = "建立中…";
+  submitBtn.textContent = "Création…";
   try {
     const data = await request("/v1/aliases", { method: "POST", headers: apiHeaders(), body: JSON.stringify({ label, note }) });
     if (data && data.data) {
       $("createLabel").value = "";
       $("createNote").value = "";
       createAliasForm.hidden = true;
-      toast(`已建立 ${data.data.hme || label}，已複製到剪貼簿`, "ok");
-      if (data.data.hme) copyText(data.data.hme, "已複製新信箱");
+      toast(`Alias ${data.data.hme || label} créé et copié dans le presse-papiers`, "ok");
+      if (data.data.hme) copyText(data.data.hme, "Nouvel alias copié");
       await refreshAliasTable();
     }
   } finally {
     submitBtn.disabled = false;
-    submitBtn.textContent = "建立";
+    submitBtn.textContent = "Créer";
   }
 }
 
@@ -612,9 +612,9 @@ async function exportAliasesCsv() {
     link.click();
     link.remove();
     URL.revokeObjectURL(link.href);
-    toast("CSV 已匯出", "ok");
+    toast("CSV exporté", "ok");
   } catch (error) {
-    toast(`匯出失敗：${String(error)}`, "bad");
+    toast(`Échec de l'export : ${String(error)}`, "bad");
   }
 }
 
@@ -647,11 +647,11 @@ function extractVerificationCode(message) {
 function renderMailFolders() {
   if (!mailFolderSelect) return;
   if (!mailFolders.length) {
-    mailFolderSelect.innerHTML = '<option value="">找不到資料夾</option>';
+    mailFolderSelect.innerHTML = '<option value="">Aucun dossier trouvé</option>';
     return;
   }
   mailFolderSelect.innerHTML = mailFolders.map((folder) => {
-    const unread = folder.unreadCount ? `（${folder.unreadCount} 未讀）` : "";
+    const unread = folder.unreadCount ? ` (${folder.unreadCount} non lus)` : "";
     return `<option value="${escapeHtml(folder.guid)}">${escapeHtml(folder.name)}${unread}</option>`;
   }).join("");
   const inbox = mailFolders.find((folder) => String(folder.role || "").toUpperCase() === "INBOX")
@@ -662,7 +662,7 @@ function renderMailFolders() {
 
 function renderMailAliasOptions() {
   if (!mailAliasSelect) return;
-  const options = ['<option value="">全部郵件</option>'];
+  const options = ['<option value="">Tous les e-mails</option>'];
   aliasRows.forEach((alias) => {
     if (!alias.hme) return;
     const label = alias.label ? `${alias.label} — ${alias.hme}` : alias.hme;
@@ -679,22 +679,22 @@ function renderMailAliasOptions() {
 
 function mailLoadMoreHtml() {
   if (!mailTotal || mailAllMessages.length >= mailTotal) return "";
-  return `<button type="button" class="load-more" data-action="load-more-mail">載入更早的郵件（已快取 ${mailAllMessages.length}/${mailTotal}）</button>`;
+  return `<button type="button" class="load-more" data-action="load-more-mail">Charger les e-mails plus anciens (${mailAllMessages.length}/${mailTotal} en cache)</button>`;
 }
 
 function renderMailList() {
   if (!mailListEl) return;
   if (!mailMessages.length) {
     const empty = mailAliasFilter
-      ? `<div class="empty-state">此信箱在已快取的 ${mailAllMessages.length} 封中沒有收件。<br><small class="mono">${escapeHtml(mailAliasFilter)}</small></div>`
-      : '<div class="empty-state">此資料夾沒有郵件。</div>';
+      ? `<div class="empty-state">Aucun e-mail pour cet alias parmi les ${mailAllMessages.length} messages en cache.<br><small class="mono">${escapeHtml(mailAliasFilter)}</small></div>`
+      : '<div class="empty-state">Ce dossier ne contient aucun e-mail.</div>';
     mailListEl.innerHTML = empty + mailLoadMoreHtml();
     return;
   }
   mailListEl.innerHTML = mailMessages.map((message, index) => `
     <button type="button" class="mail-item${message.guid === currentMailGuid ? " active" : ""}${message.isRead === false ? " unread" : ""}" data-mail-index="${index}">
-      <span class="mail-item-top"><span class="mail-from">${escapeHtml(message.from || "(未知寄件人)")}</span><span class="mail-date">${escapeHtml(formatMailTime(message.date))}</span></span>
-      <span class="mail-subject">${escapeHtml(message.subject || "(無主旨)")}</span>
+      <span class="mail-item-top"><span class="mail-from">${escapeHtml(message.from || "(expéditeur inconnu)")}</span><span class="mail-date">${escapeHtml(formatMailTime(message.date))}</span></span>
+      <span class="mail-subject">${escapeHtml(message.subject || "(sans objet)")}</span>
       ${message.snippet ? `<span class="mail-snippet">${escapeHtml(message.snippet)}</span>` : ""}
     </button>`).join("") + mailLoadMoreHtml();
 }
@@ -707,44 +707,44 @@ function applyMailFilter() {
   renderMailList();
   const at = mailCacheAt ? mailCacheAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
   setStatus(key
-    ? `顯示 ${mailMessages.length} 封（快取 ${mailAllMessages.length} 封 · ${at}）`
-    : `已快取 ${mailAllMessages.length} 封（${at}）`);
+    ? `Affichage : ${mailMessages.length} sur ${mailAllMessages.length} e-mails en cache (${at})`
+    : `${mailAllMessages.length} e-mails en cache (${at})`);
 }
 
 function renderMailReader(message) {
   if (!mailReaderEl) return;
   if (!message) {
-    mailReaderEl.innerHTML = '<div class="empty-state">從左側選擇一封郵件即可閱讀內容；偵測到驗證碼時可一鍵複製。</div>';
+    mailReaderEl.innerHTML = '<div class="empty-state">Sélectionnez un e-mail à gauche pour le lire. Si un code de vérification est détecté, vous pouvez le copier en un clic.</div>';
     return;
   }
   const code = extractVerificationCode(message);
   const attachments = Array.isArray(message.attachments) && message.attachments.length
-    ? `<div class="mail-attachments">附件：${message.attachments.map((a) => escapeHtml(a.filename || "(未命名)")).join("、")}</div>`
+    ? `<div class="mail-attachments">Pièces jointes : ${message.attachments.map((a) => escapeHtml(a.filename || "(sans nom)")).join(", ")}</div>`
     : "";
   let bodyHtml;
   if (message.htmlBody) {
-    bodyHtml = `<iframe class="mail-html" sandbox="" referrerpolicy="no-referrer" title="郵件內容"></iframe>`;
+    bodyHtml = `<iframe class="mail-html" sandbox="" referrerpolicy="no-referrer" title="Contenu de l'e-mail"></iframe>`;
   } else if (message.textBody) {
     bodyHtml = `<pre class="mail-text">${escapeHtml(message.textBody)}</pre>`;
   } else {
-    bodyHtml = '<div class="empty-state">（此郵件沒有可顯示的內容）</div>';
+    bodyHtml = '<div class="empty-state">(Aucun contenu à afficher pour cet e-mail)</div>';
   }
   mailReaderEl.innerHTML = `
     <div class="mail-head">
-      <div class="mail-head-subject">${escapeHtml(message.subject || "(無主旨)")}</div>
+      <div class="mail-head-subject">${escapeHtml(message.subject || "(sans objet)")}</div>
       <dl class="mail-meta">
-        <dt>寄件人</dt><dd>${escapeHtml(message.from || "未知")}</dd>
-        <dt>收件人</dt><dd class="mono">${escapeHtml(message.to || "未知")}</dd>
-        <dt>時間</dt><dd>${escapeHtml(message.date ? new Date(message.date).toLocaleString() : "未知")}</dd>
+        <dt>Expéditeur</dt><dd>${escapeHtml(message.from || "Inconnu")}</dd>
+        <dt>Destinataire</dt><dd class="mono">${escapeHtml(message.to || "Inconnu")}</dd>
+        <dt>Date</dt><dd>${escapeHtml(message.date ? new Date(message.date).toLocaleString() : "Inconnu")}</dd>
       </dl>
-      ${code ? `<button type="button" class="code-chip" data-code="${escapeHtml(code)}" title="點擊複製驗證碼">驗證碼 <strong>${escapeHtml(code)}</strong>（點擊複製）</button>` : ""}
+      ${code ? `<button type="button" class="code-chip" data-code="${escapeHtml(code)}" title="Cliquer pour copier le code de vérification">Code de vérification <strong>${escapeHtml(code)}</strong> (cliquer pour copier)</button>` : ""}
       ${attachments}
     </div>
     ${bodyHtml}`;
   const frame = mailReaderEl.querySelector("iframe.mail-html");
   if (frame && message.htmlBody) frame.srcdoc = message.htmlBody;
   const chip = mailReaderEl.querySelector(".code-chip");
-  if (chip) chip.addEventListener("click", () => copyText(chip.dataset.code, "已複製驗證碼"));
+  if (chip) chip.addEventListener("click", () => copyText(chip.dataset.code, "Code de vérification copié"));
 }
 
 async function loadMailFolders() {
@@ -774,7 +774,7 @@ async function loadMailMessages(force = false) {
     return;
   }
   const sameFolder = folder === mailCacheFolder;
-  mailListEl.innerHTML = '<div class="empty-state">載入郵件中…</div>';
+  mailListEl.innerHTML = '<div class="empty-state">Chargement des e-mails…</div>';
   try {
     const response = await fetch(`/v1/mail/messages?folder=${encodeURIComponent(folder)}&limit=100`, { headers: apiHeaders() });
     if (response.status === 401) { showModal(); return; }
@@ -802,7 +802,7 @@ async function loadMailMessages(force = false) {
 
 async function loadMoreMailMessages(button) {
   if (!mailCacheFolder) return;
-  if (button) { button.disabled = true; button.textContent = "載入中…"; }
+  if (button) { button.disabled = true; button.textContent = "Chargement…"; }
   try {
     const offset = mailAllMessages.length;
     const response = await fetch(`/v1/mail/messages?folder=${encodeURIComponent(mailCacheFolder)}&limit=100&offset=${offset}`, { headers: apiHeaders() });
@@ -817,7 +817,7 @@ async function loadMoreMailMessages(button) {
     if (!fresh.length) mailTotal = mailAllMessages.length; // server has no more for us
     applyMailFilter();
   } catch (error) {
-    toast(`載入更多失敗：${String(error)}`, "bad");
+    toast(`Échec du chargement des e-mails suivants : ${String(error)}`, "bad");
     renderMailList();
   }
 }
@@ -829,28 +829,28 @@ async function openMailMessage(index) {
   renderMailList();
   const cached = mailDetailCache.get(summary.guid);
   if (cached) { renderMailReader({ ...summary, ...cached }); return; }
-  mailReaderEl.innerHTML = '<div class="empty-state">讀取郵件中…</div>';
+  mailReaderEl.innerHTML = '<div class="empty-state">Chargement du message…</div>';
   try {
     const response = await fetch(`/v1/mail/messages/${encodeURIComponent(summary.guid)}`, { headers: apiHeaders() });
     if (response.status === 401) { showModal(); return; }
     const data = await response.json();
     if (!response.ok || data.ok === false || !data.data) {
       renderMailReader({ ...summary, textBody: "", htmlBody: "" });
-      toast(data && data.error && data.error.message ? data.error.message : "讀取郵件失敗，僅顯示摘要", "warn");
+      toast(data && data.error && data.error.message ? data.error.message : "Échec de la lecture de l'e-mail, seul l'aperçu est affiché", "warn");
       return;
     }
     mailDetailCache.set(summary.guid, data.data);
     renderMailReader({ ...summary, ...data.data });
   } catch (error) {
-    toast(`讀取郵件失敗：${String(error)}`, "bad");
+    toast(`Échec de la lecture de l'e-mail : ${String(error)}`, "bad");
   }
 }
 
 function renderMailError(data) {
-  const message = data && data.error && (data.error.message || data.error.code) ? (data.error.message || data.error.code) : "載入失敗";
+  const message = data && data.error && (data.error.message || data.error.code) ? (data.error.message || data.error.code) : "Échec du chargement";
   const hint = /SESSION_MISSING|尚未匯入/.test(String(message))
-    ? "請先在「Session & 自動刷新」匯入 Session。"
-    : "若持續失敗，請在 iCloud 網頁開啟過「郵件」後重新匯入 Session（需要郵件授權 cookie）。";
+    ? "Importez d'abord une Session dans « Session & actualisation automatique »."
+    : "Si l'erreur persiste, ouvrez « Mail » sur le site iCloud, puis réimportez la Session (le cookie d'autorisation de la messagerie est nécessaire).";
   mailListEl.innerHTML = `<div class="empty-state">${escapeHtml(String(message))}<br><small>${escapeHtml(hint)}</small></div>`;
 }
 
@@ -915,7 +915,7 @@ async function pollMailOnce() {
     if (fresh.length) {
       mailAllMessages = fresh.concat(mailAllMessages);
       applyMailFilter();
-      toast(`收到 ${fresh.length} 封新郵件`, "ok");
+      toast(`Nouveaux e-mails reçus : ${fresh.length}`, "ok");
     }
   } catch (error) { /* offline or missing key; next tick retries */ }
 }
@@ -941,8 +941,8 @@ async function refreshSessionAfterImport() {
   if (data && data.data) {
     lastSessionRefreshAt = data.data.lastRefreshAt || new Date();
     renderSessionInfo(data.data);
-    if (data.data.needsReauth) { toast("Session 需要重新匯入", "bad"); return; }
-    if (data.data.sessionValid) toast("Session 已刷新，清單已同步", "ok");
+    if (data.data.needsReauth) { toast("La Session doit être réimportée", "bad"); return; }
+    if (data.data.sessionValid) toast("Session actualisée, liste synchronisée", "ok");
   }
 }
 
@@ -950,8 +950,8 @@ async function submitImportSession() {
   const curlText = ($("importCurl").value || "").trim();
   const resultEl = $("importResult");
   resultEl.hidden = false;
-  if (!curlText) { resultEl.textContent = "請先貼上 list?clientBuildNumber 請求的 Copy as cURL (bash) 或 HAR JSON。"; return; }
-  resultEl.textContent = "匯入中…";
+  if (!curlText) { resultEl.textContent = "Collez d'abord le Copy as cURL (bash) ou le HAR JSON de la requête list?clientBuildNumber."; return; }
+  resultEl.textContent = "Importation en cours…";
   let data = null;
   try {
     const response = await fetch("/v1/session/import", {
@@ -961,7 +961,7 @@ async function submitImportSession() {
     });
     if (response.status === 401) {
       showModal();
-      resultEl.textContent = "API Key 無效或已登出，請重新解鎖後再匯入。";
+      resultEl.textContent = "API Key invalide ou déconnexion effectuée ; déverrouillez à nouveau avant d'importer.";
       return;
     }
     data = await response.json();
@@ -969,19 +969,19 @@ async function submitImportSession() {
       // Keep the full server diagnosis where the user can read it calmly;
       // a 3-second toast is not enough for a failed high-stakes ritual.
       show(data, true);
-      resultEl.textContent = "匯入失敗：\n" + JSON.stringify(data.error || data, null, 2);
+      resultEl.textContent = "Échec de l'importation :\n" + JSON.stringify(data.error || data, null, 2);
       return;
     }
     show(data);
   } catch (error) {
-    resultEl.textContent = `匯入請求失敗（網路或伺服器問題）：${String(error)}`;
-    toast("匯入請求失敗，請確認伺服器仍在運行", "bad");
+    resultEl.textContent = `Échec de la requête d'importation (problème réseau ou serveur) : ${String(error)}`;
+    toast("Échec de la requête d'importation ; vérifiez que le serveur est toujours en cours d'exécution", "bad");
     return;
   }
   resultEl.textContent = JSON.stringify(data.data, null, 2);
   $("importCurl").value = "";
-  const importedRegion = data.data && data.data.region === "china" ? "中國大陸（icloud.com.cn）" : "全球（icloud.com）";
-  toast(`Session 已匯入（${importedRegion}），正在刷新與同步…`, "ok");
+  const importedRegion = data.data && data.data.region === "china" ? "Chine continentale (icloud.com.cn)" : "International (icloud.com)";
+  toast(`Session importée (${importedRegion}), actualisation et synchronisation en cours…`, "ok");
   resetMailCache();
   await refreshSessionAfterImport();
   await loadStatus();
@@ -1017,11 +1017,11 @@ function showModalError(message) {
 }
 async function handleModalSubmit() {
   const key = modalApiKeyInput.value.trim();
-  if (!key) { showModalError("請輸入 API Key"); return; }
+  if (!key) { showModalError("Veuillez saisir l'API Key"); return; }
   const result = await verifyApiKey(key);
   if (result === "ok") { setStoredApiKey(key); hideModal(); init(); }
-  else if (result === "network") showModalError("無法連線到伺服器，請確認服務仍在運行後重試。");
-  else showModalError("API Key 無效");
+  else if (result === "network") showModalError("Impossible de joindre le serveur ; vérifiez que le service est en cours d'exécution, puis réessayez.");
+  else showModalError("API Key invalide");
 }
 
 // ---------- wiring ----------
@@ -1071,19 +1071,19 @@ tableEl.addEventListener("click", async (event) => {
   if (!button) return;
   const alias = filterAliases(aliasRows)[Number(button.dataset.index)];
   if (!alias) return;
-  if (copyButton) { await copyText(alias.hme || "", "已複製信箱"); return; }
+  if (copyButton) { await copyText(alias.hme || "", "Alias copié"); return; }
   if (inboxButton) { await openInboxForAlias(alias.hme || ""); return; }
   if (!alias.anonymousId) return;
   if (toggleButton) {
     const action = toggleButton.dataset.aliasAction || "disable";
     const data = await runAliasAction(alias, action);
-    if (data && data.ok !== false) toast(`${action === "disable" ? "已停用" : "已啟用"} ${alias.hme || alias.anonymousId}`, "ok");
+    if (data && data.ok !== false) toast(`${action === "disable" ? "Alias désactivé :" : "Alias activé :"} ${alias.hme || alias.anonymousId}`, "ok");
     return;
   }
-  if (!window.confirm(`確定要停用並刪除 ${alias.hme || alias.anonymousId}？此操作不可復原。`)) return;
+  if (!window.confirm(`Désactiver et supprimer ${alias.hme || alias.anonymousId} ? Cette action est irréversible.`)) return;
   if (alias.isActive) await runAliasAction(alias, "disable");
   const data = await runAliasAction(alias, "delete");
-  if (data && data.ok !== false) toast(`已刪除 ${alias.hme || alias.anonymousId}`, "ok");
+  if (data && data.ok !== false) toast(`Alias supprimé : ${alias.hme || alias.anonymousId}`, "ok");
 });
 
 endpointList.addEventListener("click", (event) => {
@@ -1099,7 +1099,7 @@ pathParamSelect.addEventListener("change", () => {
   requestData.path = template.replace(`{${param}}`, encodeURIComponent(value));
   requestPreviewEl.value = JSON.stringify(requestData, null, 2);
   syncCurlFromRequestEditor();
-  toast(`已代入 ${param}`, "ok");
+  toast(`${param} renseigné dans le path`, "ok");
 });
 requestPreviewEl.addEventListener("input", syncCurlFromRequestEditor);
 $("sendBtn").addEventListener("click", () => runSelectedOperation());
@@ -1152,6 +1152,6 @@ function init() {
   if (result === "ok") { hideModal(); init(); }
   else {
     showModal();
-    if (result === "network") showModalError("無法連線到伺服器，請確認服務仍在運行後重試。");
+    if (result === "network") showModalError("Impossible de joindre le serveur ; vérifiez que le service est en cours d'exécution, puis réessayez.");
   }
 })();
